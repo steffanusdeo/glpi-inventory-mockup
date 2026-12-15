@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mockup — Alur GLPI Inventory (User → Helpdesk → IT Support)</title>
+<style>
+  :root{
+    --glpi-blue:#1c2f4a;
+    --glpi-accent:#2e6da4;
+    --glpi-green:#3f9c35;
+    --glpi-orange:#e8a33d;
+    --glpi-red:#d9534f;
+    --bg:#f2f5f9;
+    --card:#ffffff;
+    --border:#dde5ee;
+    --text:#22303f;
+    --muted:#7a8899;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif;}
+  body{background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* ===== Topbar ===== */
+  .topbar{background:var(--glpi-blue);color:#fff;padding:10px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+  .logo{font-size:18px;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:10px;}
+  .logo .box{background:var(--glpi-green);padding:4px 8px;border-radius:6px;font-size:13px;}
+  .role-switch{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;}
+  .role-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;padding:7px 16px;border-radius:6px;cursor:pointer;font-size:13px;transition:.2s;}
+  .role-btn:hover{background:rgba(255,255,255,.22);}
+  .role-btn.active{background:var(--glpi-green);border-color:var(--glpi-green);font-weight:600;}
+
+  .flow-strip{background:#e8eef5;border-bottom:1px solid var(--border);padding:8px 24px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .flow-strip b{color:var(--text);}
+  .arrow{color:var(--glpi-accent);font-weight:700;}
+
+  .container{max-width:1100px;margin:24px auto;padding:0 20px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  h2{font-size:18px;margin-bottom:4px;}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:18px;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(28,47,74,.06);}
+  .card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:600;}
+  .b-wait{background:#fff4dd;color:#a06b00;}
+  .b-open{background:#e1f0e0;color:#2c6e28;}
+  .b-info{background:#e0edf7;color:#1c5a8c;}
+  .b-done{background:#e6e9ee;color:#5a6675;}
+  .b-red{background:#fde3e2;color:#a3322e;}
+
+  button.primary{background:var(--glpi-accent);color:#fff;border:none;padding:10px 20px;border-radius:7px;font-size:14px;cursor:pointer;font-weight:600;transition:.2s;}
+  button.primary:hover{background:#245a89;}
+  button.green{background:var(--glpi-green);}
+  button.green:hover{background:#357f2c;}
+  button.ghost{background:#fff;color:var(--glpi-accent);border:1px solid var(--glpi-accent);padding:9px 18px;border-radius:7px;font-size:13px;cursor:pointer;}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:#f0f4f9;text-align:left;padding:9px 12px;border-bottom:2px solid var(--border);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+  td{padding:10px 12px;border-bottom:1px solid var(--border);}
+  tr.clickable{cursor:pointer;}
+  tr.clickable:hover{background:#f6f9fc;}
+
+  /* ===== Steps ===== */
+  .steps{display:flex;gap:0;margin-bottom:20px;}
+  .step{flex:1;text-align:center;position:relative;font-size:12px;color:var(--muted);}
+  .step .dot{width:30px;height:30px;border-radius:50%;background:#dde5ee;color:#8494a6;display:inline-flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:6px;}
+  .step.done .dot{background:var(--glpi-green);color:#fff;}
+  .step.current .dot{background:var(--glpi-accent);color:#fff;box-shadow:0 0 0 4px rgba(46,109,164,.2);}
+  .step::after{content:"";position:absolute;top:15px;left:calc(50% + 22px);width:calc(100% - 44px);height:2px;background:#dde5ee;}
+  .step:last-child::after{display:none;}
+  .step.done::after,.step.current::after{background:var(--glpi-accent);}
+
+  /* ===== Modal permission ===== */
+  .modal-back{display:none;position:fixed;inset:0;background:rgba(15,25,40,.55);z-index:50;align-items:center;justify-content:center;}
+  .modal-back.show{display:flex;}
+  .modal{background:#fff;border-radius:12px;width:440px;max-width:92%;padding:26px;box-shadow:0 12px 40px rgba(0,0,0,.25);}
+  .modal h3{font-size:16px;margin-bottom:10px;}
+  .perm-item{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);margin:8px 0;}
+  .perm-item .ic{color:var(--glpi-green);font-weight:700;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+  /* ===== Scan / sending animation ===== */
+  .scan-box{border:1px dashed var(--glpi-accent);background:#f4f9fd;border-radius:10px;padding:18px;text-align:center;}
+  .spinner{width:34px;height:34px;border:4px solid #d7e5f2;border-top-color:var(--glpi-accent);border-radius:50%;margin:0 auto 10px;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .log{font-family:Consolas,monospace;font-size:12px;background:#1c2f4a;color:#9fd18f;border-radius:8px;padding:14px;margin-top:14px;text-align:left;max-height:150px;overflow:hidden;}
+
+  /* ===== Inventory grid ===== */
+  .inv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:6px;}
+  .inv-item{background:#f7fafc;border:1px solid var(--border);border-radius:8px;padding:12px;}
+  .inv-item .k{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.4px;margin-bottom:4px;}
+  .inv-item .v{font-size:13.5px;font-weight:600;}
+  .bar{height:8px;background:#e4ebf2;border-radius:6px;margin-top:6px;overflow:hidden;}
+  .bar i{display:block;height:100%;border-radius:6px;}
+
+  .check-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--border);font-size:13.5px;}
+  .check-row:last-child{border-bottom:none;}
+  .ok{color:var(--glpi-green);font-weight:700;}
+  .warn{color:var(--glpi-orange);font-weight:700;}
+  .bad{color:var(--glpi-red);font-weight:700;}
+
+  textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;resize:vertical;min-height:70px;}
+  select{padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;}
+
+  .score-big{font-size:34px;font-weight:800;text-align:center;padding:14px;border-radius:10px;margin-bottom:14px;}
+  .score-good{background:#e6f3e5;color:#2c6e28;}
+  .score-mid{background:#fff4dd;color:#a06b00;}
+  .score-bad{background:#fde3e2;color:#a3322e;}
+
+  .hidden{display:none !important;}
+  .note-success{background:#e6f3e5;border:1px solid #b9dcb6;color:#2c6e28;padding:12px 16px;border-radius:8px;font-size:13.5px;margin-top:12px;}
+  .session-chip{display:inline-flex;align-items:center;gap:6px;background:#e6f3e5;color:#2c6e28;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="box">GLPI</span> Inventory · Service Desk Mockup</div>
+  <div class="role-switch">
+    <button class="role-btn active" onclick="switchRole('user',this)">👤 User</button>
+    <button class="role-btn" onclick="switchRole('helpdesk',this)">🎧 Helpdesk</button>
+    <button class="role-btn" onclick="switchRole('itsupport',this)">🛠️ IT Support</button>
+  </div>
+</div>
+
+<div class="flow-strip">
+  <b>Alur:</b> User lapor kendala perangkat <span class="arrow">→</span> Helpdesk arahkan <i>"Allow Akses Sesi GLPI Inventory"</i>
+  <span class="arrow">→</span> User klik &amp; izinkan <span class="arrow">→</span> Helpdesk terima rekap device
+  <span class="arrow">→</span> Rekap diteruskan ke IT Support <span class="arrow">→</span> Penilaian standar
+</div>
+
+<div class="container">
+
+  <!-- ================= USER VIEW ================= -->
+  <div id="view-user" class="view active">
+    <h2>Portal User — Tiket Kendala Perangkat</h2>
+    <p class="sub">Simulasi sisi user yang mengalami kendala pada perangkatnya.</p>
+
+    <div class="steps">
+      <div class="step done" id="u-step1"><span class="dot">1</span><br>Lapor Kendala</div>
+      <div class="step" id="u-step2"><span class="dot">2</span><br>Follow-up Helpdesk</div>
+      <div class="step" id="u-step3"><span class="dot">3</span><br>Allow Akses GLPI</div>
+      <div class="step" id="u-step4"><span class="dot">4</span><br>Data Terkirim</div>
+    </div>
+
+    <div class="card">
+      <h3>Tiket #TKT-2041 <span class="badge b-wait" id="u-ticket-status">Menunggu Respon</span></h3>
+      <table>
+        <tr><td style="width:170px;color:var(--muted)">Judul</td><td>Laptop sering hang &amp; kinerja lambat saat bekerja</td></tr>
+        <tr><td style="color:var(--muted)">Kategori</td><td>Hardware / Performance</td></tr>
+        <tr><td style="color:var(--muted)">Perangkat</td><td>Laptop — Asus VivoBook 15 (Aset: AST-0231)</td></tr>
+        <tr><td style="color:var(--muted)">Pelapor</td><td>Budi Santoso — Divisi Keuangan</td></tr>
+      </table>
+    </div>
+
+    <div class="card hidden" id="u-hd-reply">
+      <h3>💬 Respon Helpdesk <span class="badge b-info">Agus — Helpdesk</span></h3>
+      <p style="font-size:13.5px;line-height:1.6;color:var(--text)">
+        Terima kasih, laporan Anda sudah kami terima. Untuk mempercepat pemeriksaan, mohon
+        <b>izinkan akses sesi GLPI Inventory</b> pada perangkat Anda. Sistem akan menarik data
+        kondisi perangkat (spesifikasi, kesehatan disk, memori, software, dan keamanan) secara otomatis
+        tanpa perlu Anda kirimkan manual.
+      </p>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="primary green" id="u-allow-btn" onclick="openPermissionModal()">🔐 Allow Akses Sesi GLPI Inventory</button>
+        <span id="u-session-chip" class="session-chip hidden">● Sesi aktif — PC-KEU-0231</span>
+      </div>
+    </div>
+
+    <div class="card hidden" id="u-sending">
+      <h3>📡 Menarik Data Perangkat…</h3>
+      <div class="scan-box">
+        <div class="spinner"></div>
+        <b>Sesi GLPI Inventory berjalan</b>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Jangan tutup halaman ini, proses hanya beberapa detik.</div>
+        <div class="log" id="u-log"></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="u-done">
+      <h3>✅ Data Perangkat Terkirim ke Helpdesk</h3>
+      <p style="font-size:13.5px;color:var(--muted);line-height:1.6">
+        Rekap inventaris perangkat Anda telah berhasil diterima oleh Helpdesk. Tim akan menganalisis
+        hasilnya dan meneruskannya ke IT Support untuk penilaian. Silakan pantau tiket #TKT-2041.
+      </p>
+      <div class="note-success">Status tiket diperbarui: <b>Menunggu Penilaian IT Support</b></div>
+    </div>
+  </div>
+
+  <!-- ================= HELPDESK VIEW ================= -->
+  <div id="view-helpdesk" class="view">
+    <h2>Konsol Helpdesk — Tiket Masuk</h2>
+    <p class="sub">Pantau tiket, arahkan user mengizinkan sesi GLPI Inventory, lalu terima rekap device otomatis.</p>
+
+    <div class="card">
+      <h3>Daftar Tiket</h3>
+      <table>
+        <tr><th>Tiket</th><th>Pelapor</th><th>Masalah</th><th>Sesi GLPI</th><th>Status</th><th>Aksi</th></tr>
+        <tr id="hd-row">
+          <td><b>#TKT-2041</b></td><td>Budi Santoso</td><td>Laptop hang &amp; lambat</td>
+          <td id="hd-session">— belum —</td>
+          <td><span class="badge b-wait" id="hd-status">Menunggu Allow User</span></td>
+          <td><button class="ghost" onclick="helpdeskRequest()">Kirim Instruksi Allow</button></td>
+        </tr>
+        <tr>
+          <td><b>#TKT-2040</b></td><td>Siti Rahma</td><td>Printer tidak terdeteksi</td>
+          <td>✅ selesai</td><td><span class="badge b-done">Diteruskan ke IT Support</span></td><td>—</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card hidden" id="hd-incoming">
+      <h3>📥 Rekap Device Diterima — GLPI Inventory <span class="badge b-open">Baru</span></h3>
+      <p class="sub" style="margin-bottom:12px">Data ditarik otomatis dari agent di perangkat user (PC-KEU-0231 · sesi disetujui).</p>
+
+      <div class="inv-grid">
+        <div class="inv-item"><div class="k">Hostname</div><div class="v">PC-KEU-0231</div></div>
+        <div class="inv-item"><div class="k">Tipe / Model</div><div class="v">Asus VivoBook 15 X512</div></div>
+        <div class="inv-item"><div class="k">Sistem Operasi</div><div class="v">Windows 10 Pro 21H2</div></div>
+        <div class="inv-item"><div class="k">CPU</div><div class="v">Intel i5-8265U @1.60GHz</div></div>
+        <div class="inv-item"><div class="k">RAM</div><div class="v">4 GB DDR4 <span class="bad">(di bawah standar)</span>
+          <div class="bar"><i style="width:50%;background:var(--glpi-red)"></i></div></div></div>
+        <div class="inv-item"><div class="k">Disk C: (256 GB SSD)</div><div class="v">Bebas 21 GB (8%)
+          <div class="bar"><i style="width:8%;background:var(--glpi-red)"></i></div></div></div>
+        <div class="inv-item"><div class="k">Kesehatan Disk</div><div class="v">SMART: <span class="warn">Caution — 87%</span></div></div>
+        <div class="inv-item"><div class="k">Antivirus</div><div class="v">Defender — <span class="ok">Aktif</span></div></div>
+        <div class="inv-item"><div class="k">Update OS</div><div class="v"><span class="warn">Tertunda 14 patch</span></div></div>
+        <div class="inv-item"><div class="k">Terakhir Boot</div><div class="v">6 hari lalu · Uptime 97 jam</div></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <b style="font-size:13px">Software Terpasang (terdeteksi):</b>
+        <table>
+          <tr><th>Aplikasi</th><th>Versi</th><th>Catatan</th></tr>
+          <tr><td>Microsoft Office 2016</td><td>16.0.5413</td><td><span class="warn">Lisensi legacy</span></td></tr>
+          <tr><td>Google Chrome</td><td>131.0.6778</td><td><span class="ok">Terbaru</span></td></tr>
+          <tr><td>WhatsApp Desktop</td><td>2.2419</td><td>OK</td></tr>
+          <tr><td>APK Keuangan Internal</td><td>3.2.1</td><td>OK</td></tr>
+        </table>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="primary" onclick="forwardToIT()">➡️ Teruskan ke IT Support untuk Penilaian</button>
+        <span style="font-size:12.5px;color:var(--muted)">Rekap akan dikirim lengkap dengan tiket #TKT-2041</span>
+      </div>
+      <div class="note-success hidden" id="hd-forwarded">✔ Rekap diteruskan ke IT Support (Ani) — tiket #TKT-2041. Status: <b>Menunggu Penilaian</b>.</div>
+    </div>
+  </div>
+
+  <!-- ================= IT SUPPORT VIEW ================= -->
+  <div id="view-itsupport" class="view">
+    <h2>Penilaian IT Support — Rekap Device #TKT-2041</h2>
+    <p class="sub">Evaluasi hasil tarikan GLPI Inventory terhadap standar perusahaan.</p>
+
+    <div class="card hidden" id="it-incoming">
+      <div class="score-bad score-big">Skor Kepatuhan: 42 / 100 — <u>Belum Sesuai Standar</u></div>
+
+      <div class="inv-grid">
+        <div class="inv-item"><div class="k">Perangkat</div><div class="v">PC-KEU-0231 · Laptop</div></div>
+        <div class="inv-item"><div class="k">Dari</div><div class="v">Helpdesk (Agus) — diteruskan</div></div>
+        <div class="inv-item"><div class="k">Waktu Tarikan</div><div class="v">Hari ini, 10:42 WIB</div></div>
+      </div>
+
+      <h3 style="margin-top:16px">📋 Checklist Standar Perangkat</h3>
+      <div>
+        <div class="check-row"><span>RAM minimal 8 GB</span><span class="bad">✖ 4 GB</span></div>
+        <div class="check-row"><span>Ruang disk bebas ≥ 20%</span><span class="bad">✖ 8%</span></div>
+        <div class="check-row"><span>Kesehatan disk (SMART) Normal</span><span class="warn">△ Caution</span></div>
+        <div class="check-row"><span>OS masih didukung &amp; patch terbaru</span><span class="warn">△ Win10 · 14 patch tertunda</span></div>
+        <div class="check-row"><span>Antivirus aktif &amp; up-to-date</span><span class="ok">✔ Defender aktif</span></div>
+        <div class="check-row"><span>Aplikasi wajib terpasang &amp; versi sesuai</span><span class="ok">✔ 4/4 terpasang</span></div>
+        <div class="check-row"><span>Uptime wajar (restart rutin)</span><span class="warn">△ 97 jam</span></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <label style="font-size:13px;font-weight:600">Kesimpulan Penilaian</label><br><br>
+        <select id="it-verdict">
+          <option>Sesuai Standar</option>
+          <option selected>Belum Sesuai Standar — perlu upgrade/perbaikan</option>
+          <option>Belum Sesuai — usulkan penggantian unit</option>
+        </select>
+      </div>
+      <div style="margin-top:12px">
+        <label style="font-size:13px;font-weight:600">Rekomendasi / Catatan</label><br>
+        <textarea id="it-note">1. Upgrade RAM 4GB → 8GB. 2. Bersihkan disk C (hanya 8% bebas) &amp; pantau SMART. 3. Jalankan 14 patch Windows yang tertunda. 4. Instruksikan restart rutin mingguan.</textarea>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px">
+        <button class="primary green" onclick="submitAssessment()">✔ Kirim Hasil Penilaian</button>
+        <button class="ghost">Minta Tarikan Ulang</button>
+      </div>
+      <div class="note-success hidden" id="it-submitted">✔ Hasil penilaian dikirim ke Helpdesk &amp; tercatat pada tiket #TKT-2041. Status: <b>Belum Sesuai Standar — tindak lanjut upgrade</b>.</div>
+    </div>
+
+    <div class="card hidden" id="it-empty">
+      <h3>Belum ada rekap diteruskan</h3>
+      <p style="font-size:13.5px;color:var(--muted)">Rekap device dari Helpdesk akan muncul di sini untuk dinilai.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== Permission modal ===== -->
+<div class="modal-back" id="permModal">
+  <div class="modal">
+    <h3>🔐 Izinkan Sesi GLPI Inventory?</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">
+      Permintaan dari <b>Helpdesk (Agus)</b> melalui tiket <b>#TKT-2041</b>. Agent akan membaca data berikut:
+    </p>
+    <div class="perm-item"><span class="ic">✓</span> Informasi hardware (CPU, RAM, disk, tipe perangkat)</div>
+    <div class="perm-item"><span class="ic">✓</span> Sistem operasi, versi, dan status update</div>
+    <div class="perm-item"><span class="ic">✓</span> Daftar software terpasang</div>
+    <div class="perm-item"><span class="ic">✓</span> Status keamanan (antivirus, kesehatan disk)</div>
+    <div class="perm-item"><span class="ic" style="color:var(--glpi-red)">✗</span> Tidak membaca file pribadi, layar, atau kata sandi</div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closePermissionModal()">Batalkan</button>
+      <button class="primary green" onclick="allowSession()">Izinkan &amp; Mulai Sesi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const logs = [
+  "[agent] koneksi ke server GLPI … OK",
+  "[agent] kirim permintaan inventaris … OK",
+  "[agent] baca informasi hardware (CPU/RAM/disk) … OK",
+  "[agent] baca OS & status patch … OK",
+  "[agent] scan software terpasang (134 item) … OK",
+  "[agent] cek antivirus & SMART disk … OK",
+  "[agent] unggah rekap inventaris → Helpdesk … SELESAI ✔"
+];
+
+function switchRole(id, btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function openPermissionModal(){ document.getElementById('permModal').classList.add('show'); }
+function closePermissionModal(){ document.getElementById('permModal').classList.remove('show'); }
+
+function allowSession(){
+  closePermissionModal();
+  setStep('u',2);
+  document.getElementById('u-allow-btn').disabled = true;
+  document.getElementById('u-session-chip').classList.remove('hidden');
+  document.getElementById('u-ticket-status').textContent = 'Sesi Inventory Berjalan';
+  document.getElementById('u-ticket-status').className = 'badge b-info';
+  document.getElementById('u-sending').classList.remove('hidden');
+
+  let i=0; const logEl=document.getElementById('u-log');
+  const t=setInterval(()=>{
+    logEl.innerHTML += logs[i] + "<br>";
+    logEl.scrollTop = logEl.scrollHeight;
+    i++;
+    if(i>=logs.length){
+      clearInterval(t);
+      setTimeout(()=>{
+        document.getElementById('u-sending').classList.add('hidden');
+        document.getElementById('u-done').classList.remove('hidden');
+        setStep('u',3);
+        document.getElementById('u-ticket-status').textContent = 'Menunggu Penilaian IT Support';
+        document.getElementById('u-ticket-status').className = 'badge b-open';
+
+        // sisi helpdesk menerima
+        document.getElementById('hd-session').innerHTML = '✅ disetujui';
+        document.getElementById('hd-status').textContent = 'Rekap Diterima';
+        document.getElementById('hd-status').className = 'badge b-open';
+        document.getElementById('hd-incoming').classList.remove('hidden');
+      },600);
+    }
+  },500);
+}
+
+function helpdeskRequest(){
+  document.getElementById('u-hd-reply').classList.remove('hidden');
+  setStep('u',1);
+  document.getElementById('u-ticket-status').textContent = 'Menunggu Allow User';
+  document.getElementById('u-ticket-status').className = 'badge b-wait';
+}
+
+function forwardToIT(){
+  document.getElementById('hd-forwarded').classList.remove('hidden');
+  document.getElementById('it-incoming').classList.remove('hidden');
+  document.getElementById('it-empty').classList.add('hidden');
+}
+
+function submitAssessment(){
+  document.getElementById('it-submitted').classList.remove('hidden');
+  document.getElementById('hd-status').textContent = 'Penilaian Selesai';
+  document.getElementById('hd-status').className = 'badge b-done';
+  document.getElementById('u-ticket-status').textContent = 'Selesai — Belum Sesuai Standar';
+  document.getElementById('u-ticket-status').className = 'badge b-done';
+}
+
+function setStep(prefix, idx){
+  for(let s=1;s<=4;s++){
+    const el=document.getElementById(prefix+'-step'+s);
+    el.classList.remove('done','current');
+    if(s<idx+1) el.classList.add('done');
+    else if(s===idx+1) el.classList.add('current');
+  }
+}
+setStep('u',0);
+</script>
+</body>
+</html>
